@@ -1,0 +1,262 @@
+{
+  "baseline_identity": "UNKNOWN",
+  "dataset_sha": "24eb901651f35bbab3ff7c375ce2dcd05abb1c16",
+  "episodes": 50,
+  "frames": 38178,
+  "fps": 30.0,
+  "duration_s_min_median_max": [
+    19.333333333333332,
+    24.883333333333333,
+    34.5
+  ],
+  "state_names": [
+    "RJ1.pos",
+    "LJ1.pos",
+    "RJ2.pos",
+    "LJ2.pos",
+    "RJ3.pos",
+    "LJ3.pos",
+    "RJ4.pos",
+    "LJ4.pos",
+    "RJ5.pos",
+    "LJ5.pos",
+    "RJ6.pos",
+    "LJ6.pos",
+    "RJ7.pos",
+    "LJ7.pos",
+    "RJ8.pos",
+    "LJ8.pos"
+  ],
+  "action_names": [
+    "RJ1.pos",
+    "LJ1.pos",
+    "RJ2.pos",
+    "LJ2.pos",
+    "RJ3.pos",
+    "LJ3.pos",
+    "RJ4.pos",
+    "LJ4.pos",
+    "RJ5.pos",
+    "LJ5.pos",
+    "RJ6.pos",
+    "LJ6.pos",
+    "RJ7.pos",
+    "LJ7.pos",
+    "RJ8.pos",
+    "LJ8.pos"
+  ],
+  "technical_scope": "all tabular shards and metadata video spans; not all video content",
+  "checks": [
+    {
+      "name": "codebase_version",
+      "status": "PASS",
+      "detail": "v3.0",
+      "evidence": {
+        "version": "v3.0"
+      }
+    },
+    {
+      "name": "fps",
+      "status": "PASS",
+      "detail": "info.fps = 30",
+      "evidence": {
+        "fps": 30.0
+      }
+    },
+    {
+      "name": "required_columns",
+      "status": "PASS",
+      "detail": "all index/timestamp columns present",
+      "evidence": {
+        "missing": []
+      }
+    },
+    {
+      "name": "feature_schema",
+      "status": "PASS",
+      "detail": "info.json features match parquet columns and shapes",
+      "evidence": {
+        "problems": [],
+        "dims": {
+          "observation.state": 16,
+          "action": 16
+        }
+      }
+    },
+    {
+      "name": "finite_state_action",
+      "status": "PASS",
+      "detail": "no NaN/inf in state or action",
+      "evidence": {}
+    },
+    {
+      "name": "empty_episodes",
+      "status": "PASS",
+      "detail": "no empty episodes",
+      "evidence": {
+        "episodes": []
+      }
+    },
+    {
+      "name": "episode_lengths_match_metadata",
+      "status": "PASS",
+      "detail": "episode metadata lengths match parquet",
+      "evidence": {
+        "mismatch": {}
+      }
+    },
+    {
+      "name": "total_episodes",
+      "status": "PASS",
+      "detail": "info.json 50, parquet 50",
+      "evidence": {
+        "info": 50,
+        "data": 50
+      }
+    },
+    {
+      "name": "missing_frames",
+      "status": "PASS",
+      "detail": "frame_index contiguous from 0 in every episode",
+      "evidence": {
+        "gaps": {},
+        "nonzero_start": {}
+      }
+    },
+    {
+      "name": "timestamps",
+      "status": "PASS",
+      "detail": "timestamps on a 1/30 s grid, monotonic",
+      "evidence": {
+        "episodes": {},
+        "note": "timestamps are written as frame_index/fps by lerobot-record, so a wrong control rate is not visible here; see the real/sim joint-speed comparison"
+      }
+    },
+    {
+      "name": "episode_durations",
+      "status": "PASS",
+      "detail": "50 episodes, 19.3-34.5 s (mean 25.5 s)",
+      "evidence": {
+        "min_frames": 580,
+        "max_frames": 1035,
+        "mean_frames": 763.56
+      }
+    },
+    {
+      "name": "camera_streams",
+      "status": "PASS",
+      "detail": "3 camera streams with complete episode coverage",
+      "evidence": {
+        "cameras": [
+          "observation.images.body_cam",
+          "observation.images.wrist_cam",
+          "observation.images.right_wrist_cam"
+        ],
+        "problems": [],
+        "shapes": {
+          "observation.images.body_cam": [
+            480,
+            640,
+            3
+          ],
+          "observation.images.wrist_cam": [
+            480,
+            640,
+            3
+          ],
+          "observation.images.right_wrist_cam": [
+            480,
+            640,
+            3
+          ]
+        },
+        "remote_videos_not_checked": false
+      }
+    },
+    {
+      "name": "camera_fps",
+      "status": "PASS",
+      "detail": "video fps == fps",
+      "evidence": {}
+    },
+    {
+      "name": "stats_observation.state",
+      "status": "PASS",
+      "detail": "stats.json mean/std match a recomputation from parquet",
+      "evidence": {
+        "max_mean_diff_in_std": 1.043307584455912e-05,
+        "max_std_rel_diff": 0.00012612932610904488,
+        "constant_dims": [],
+        "count_in_stats": 38178.0,
+        "frames": 38178
+      }
+    },
+    {
+      "name": "stats_action",
+      "status": "PASS",
+      "detail": "stats.json mean/std match a recomputation from parquet",
+      "evidence": {
+        "max_mean_diff_in_std": 3.5528624225462394e-06,
+        "max_std_rel_diff": 7.0213944390750565e-06,
+        "constant_dims": [],
+        "count_in_stats": 38178.0,
+        "frames": 38178
+      }
+    }
+  ],
+  "baseline_search": [
+    {
+      "root": "/home/csl/.cache/huggingface/hub",
+      "inspected_counts": {
+        "train_config.json": 8,
+        "run_meta*.json": 0,
+        "summary.json": 0,
+        "trials.jsonl": 0
+      },
+      "battery_mentions": []
+    },
+    {
+      "root": "/home/csl/Stanley_ws/lerobot_openarm/outputs",
+      "inspected_counts": {
+        "train_config.json": 4,
+        "run_meta*.json": 0,
+        "summary.json": 50,
+        "trials.jsonl": 0
+      },
+      "battery_mentions": []
+    },
+    {
+      "root": "/home/csl/Stanley_ws/lerobot_force_training/outputs",
+      "inspected_counts": {
+        "train_config.json": 0,
+        "run_meta*.json": 0,
+        "summary.json": 0,
+        "trials.jsonl": 0
+      },
+      "battery_mentions": []
+    },
+    {
+      "root": "outputs",
+      "inspected_counts": {
+        "train_config.json": 0,
+        "run_meta*.json": 0,
+        "summary.json": 0,
+        "trials.jsonl": 0
+      },
+      "battery_mentions": []
+    }
+  ],
+  "cached_candidates": [
+    {
+      "cached_repo": "models--ethanCSL--openarm_plugbattery_lerobot_real_smolvla_v00",
+      "sha": "ba97a525d16d32710de1b667284e55d254b544a5",
+      "json_sha256": {
+        "config.json": "cf6924cb8aa0be8cfd8e4386462ab2289aa28f45428fc7efe83d8b27b1febf66"
+      },
+      "policy_type": "smolvla",
+      "training_dataset": null,
+      "status": "UNVERIFIED candidate; not substituted for insertion baseline"
+    }
+  ],
+  "schema_sha256": "5a349ee99ed0fc50fa81e2ad4d89e7464e7ad37fb95063eda29f13d218d5e0e1"
+}

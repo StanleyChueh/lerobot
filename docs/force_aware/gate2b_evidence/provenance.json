@@ -1,0 +1,21 @@
+{
+  "training_base": "eb5990f328124ef51ff5eba0ef636e4a0f97101f",
+  "hardware_sha": "8377bbf78b206aa5928a51b5bfaaaf97a2a818a3",
+  "hardware_source_sha256": {
+    "docs/force_aware/TELEMETRY_SCHEMA.md": "5a349ee99ed0fc50fa81e2ad4d89e7464e7ad37fb95063eda29f13d218d5e0e1",
+    "plugins/lerobot_robot_openarm_umeow/lerobot_robot_openarm_umeow/telemetry.py": "9338f85a0283f9c2a888a701db3cefb4d88d3e9914fa87295a3c33e58c89bbb2",
+    "plugins/tests/telemetry_fakes.py": "b35306700dc2b90ba1632a777d63721e5fbe9e7497bed6ce0845f1a67fbc1f7f"
+  },
+  "fixture_sha256": {
+    "episode.npz": "e8d783ac84fcf53aa905db7f811b5a3250210277b567e0890d9446a6bf5fbae7",
+    "README.md": "c57cd7fd0f58fa2808be687a2d9661f29489e7d106a8908d5299068c7b0f909d",
+    "MOCK_ONLY.json": "fd919759a4efa1c886a5008c4528d583515ab8e5c84e6670c585915b6a8bd78e",
+    "session/part-00001.parquet": "15a4a5acce2037ae218c6822f9064f46f6c01e00f2e4516916e3304475a34513",
+    "session/meta.json": "34a543134f8d120a19042a2f275c2bcac1de3a2be96969b8d423128dc9286e6d"
+  },
+  "mock_only": true,
+  "real_synchronized_telemetry_available": false,
+  "baseline_identity": "UNKNOWN",
+  "source_method": "producer and FakeWire compiled from immutable git show at pinned SHA; mutable checkout not imported",
+  "concurrent_hardware_worktree_changes_observed": true
+}

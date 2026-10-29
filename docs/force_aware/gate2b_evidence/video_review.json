@@ -1,0 +1,22 @@
+{
+  "dataset_sha": "24eb901651f35bbab3ff7c375ce2dcd05abb1c16",
+  "source": "videos/observation.images.body_cam/chunk-000/file-000.mp4",
+  "source_sha256": "01be07fd3d7dc0dee2976a0f6f714106851c182b0ce27cd63ad33d9ea7a027dd",
+  "review_type": "coarse demonstration activity, not policy success measurement",
+  "sampling_s": 2,
+  "episodes": {
+    "0": {
+      "start_s": 0,
+      "duration_s": 24.2
+    },
+    "1": {
+      "start_s": 24.233333,
+      "duration_s": 21.9
+    },
+    "9": {
+      "start_s": 210.8,
+      "duration_s": 24.7
+    }
+  },
+  "contact_and_seating_labels": "UNKNOWN"
+}

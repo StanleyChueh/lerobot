@@ -1,0 +1,9 @@
+{
+  "hardware_sha": "8377bbf78b206aa5928a51b5bfaaaf97a2a818a3",
+  "mock": true,
+  "no_socket": true,
+  "source_sha256": {
+    "plugins/lerobot_robot_openarm_umeow/lerobot_robot_openarm_umeow/telemetry.py": "9338f85a0283f9c2a888a701db3cefb4d88d3e9914fa87295a3c33e58c89bbb2",
+    "plugins/tests/telemetry_fakes.py": "b35306700dc2b90ba1632a777d63721e5fbe9e7497bed6ce0845f1a67fbc1f7f"
+  }
+}
