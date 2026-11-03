@@ -1,0 +1,87 @@
+{
+  "official_sha": "0df02c5b26e33911078152b6c587d6e8a160d279",
+  "arm": "right",
+  "names": [
+    "RJ1",
+    "RJ2",
+    "RJ3",
+    "RJ4",
+    "RJ5",
+    "RJ6",
+    "RJ7"
+  ],
+  "manifest_sha256": "a48c9765e24f4fcec67935bd75566c9ef7e41a23f5a06b50fd2bfa23c8e34b44",
+  "manifest": {
+    "schema": "openarm-next-experiment/1",
+    "hz": 30,
+    "false_positive_rate": 0.01,
+    "comparability": {
+      "group": "MOCK_ONLY",
+      "attested_by": "synthetic generator",
+      "evidence": "same toy equations; NOT physical calibration",
+      "payload": "toy",
+      "mount": "toy",
+      "controller": "toy"
+    },
+    "recordings": [
+      {
+        "path": "train",
+        "split": "train",
+        "free_intervals": [
+          {
+            "start_tick": 0,
+            "stop_tick": 179,
+            "attested_by": "synthetic generator",
+            "evidence": "toy equations without contact term"
+          }
+        ]
+      },
+      {
+        "path": "val",
+        "split": "val",
+        "free_intervals": [
+          {
+            "start_tick": 0,
+            "stop_tick": 179,
+            "attested_by": "synthetic generator",
+            "evidence": "toy equations without contact term"
+          }
+        ]
+      },
+      {
+        "path": "test",
+        "split": "test",
+        "free_intervals": []
+      }
+    ]
+  },
+  "sessions": {
+    "train": [
+      "openarm-session:12616424fee655760f999af40ac4fae27c2509452925a4e8c1969b6bfbe70314"
+    ],
+    "val": [
+      "openarm-session:f2eb9f9c6bffb36d316b026dd7ff22021b0c55a39c5f9bcda4867b3c008aec52"
+    ],
+    "test": [
+      "openarm-session:8cf919351abaecb3d813e059dc450155de67774688a3fd6f908027a17de406c8"
+    ]
+  },
+  "signature": "{\"calibration\": null, \"calibration_sha256\": null, \"gains\": [50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0], \"hz\": 30, \"limits\": {\"LJ1\": {\"pMax\": 12.5, \"tMax\": 54.0, \"vMax\": 45.0}, \"LJ2\": {\"pMax\": 12.5, \"tMax\": 54.0, \"vMax\": 45.0}, \"LJ3\": {\"pMax\": 12.5, \"tMax\": 28.0, \"vMax\": 8.0}, \"LJ4\": {\"pMax\": 12.5, \"tMax\": 28.0, \"vMax\": 8.0}, \"LJ5\": {\"pMax\": 12.5, \"tMax\": 10.0, \"vMax\": 30.0}, \"LJ6\": {\"pMax\": 12.5, \"tMax\": 10.0, \"vMax\": 30.0}, \"LJ7\": {\"pMax\": 12.5, \"tMax\": 10.0, \"vMax\": 30.0}, \"LJ8\": {\"pMax\": 12.5, \"tMax\": 10.0, \"vMax\": 30.0}, \"RJ1\": {\"pMax\": 12.5, \"tMax\": 54.0, \"vMax\": 45.0}, \"RJ2\": {\"pMax\": 12.5, \"tMax\": 54.0, \"vMax\": 45.0}, \"RJ3\": {\"pMax\": 12.5, \"tMax\": 28.0, \"vMax\": 8.0}, \"RJ4\": {\"pMax\": 12.5, \"tMax\": 28.0, \"vMax\": 8.0}, \"RJ5\": {\"pMax\": 12.5, \"tMax\": 10.0, \"vMax\": 30.0}, \"RJ6\": {\"pMax\": 12.5, \"tMax\": 10.0, \"vMax\": 30.0}, \"RJ7\": {\"pMax\": 12.5, \"tMax\": 10.0, \"vMax\": 30.0}, \"RJ8\": {\"pMax\": 12.5, \"tMax\": 10.0, \"vMax\": 30.0}}, \"motor_types\": {\"LJ1\": \"DM8009\", \"LJ2\": \"DM8009\", \"LJ3\": \"DM4340\", \"LJ4\": \"DM4340\", \"LJ5\": \"DM4310\", \"LJ6\": \"DM4310\", \"LJ7\": \"DM4310\", \"LJ8\": \"DM4310\", \"RJ1\": \"DM8009\", \"RJ2\": \"DM8009\", \"RJ3\": \"DM4340\", \"RJ4\": \"DM4340\", \"RJ5\": \"DM4310\", \"RJ6\": \"DM4310\", \"RJ7\": \"DM4310\", \"RJ8\": \"DM4310\"}, \"openarm_can\": \"1.2.8\", \"urdf_sha256\": null}",
+  "mock_only": true,
+  "source_sha256": {
+    "train": {
+      "meta.json": "70672f6f2356c24474f7c25910c5618201f3d598d46200fa857be31f0015a1a5",
+      "part-00001.parquet": "1f50dbc6fa610814756670d515116a9ae35e06cd562548f7e4c006c96c7fb69f"
+    },
+    "val": {
+      "meta.json": "ebf718758d12471a18559c231994a00c18c0fed8f1b9fc0cc29e05c946ec5062",
+      "part-00001.parquet": "d063e1a811167e72f26ffa7af16557663042dbf8743f3d5c54f20eaa3b338fd1"
+    },
+    "test": {
+      "meta.json": "8de3b9c00971b02434951d5410eb20391e2cdec0f1f5ad68a246175f64370903",
+      "part-00001.parquet": "ac93f5be158acb3ab386b8dac722d96238745df76528ab834d2b0c5c209b826e"
+    }
+  },
+  "torch": "2.7.0+cu128",
+  "numpy": "2.2.6"
+}

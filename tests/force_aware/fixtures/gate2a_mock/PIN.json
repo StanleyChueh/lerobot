@@ -1,0 +1,10 @@
+{
+  "hardware_sha": "f558bc25c1e84861c69db4e67999a664cd694218",
+  "source": "plugins/tests/fixtures/openarm_telemetry_1/session",
+  "mock_only": true,
+  "files_sha256": {
+    "meta.json": "f7b7d82f1cfab23a031d5435de24011c6ffaa2d9399c2256fb9fb1b6c01aa926",
+    "part-00001.parquet": "44fb7a5d06ff64924451d26df2719922d936b679df0640a9229ef3a0434362b0",
+    "part-00002.parquet": "4572539f32a4cd92943dbf336832cace9c7e27ae7af88bf111c7ef96ed47fe30"
+  }
+}

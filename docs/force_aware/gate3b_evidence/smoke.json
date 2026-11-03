@@ -1,0 +1,79 @@
+{
+  "mock_only": true,
+  "force_accuracy": "NOT MEASURED",
+  "history": 50,
+  "epochs": 2,
+  "arms": {
+    "left": {
+      "metrics": {
+        "arm": "left",
+        "train_loss": [
+          0.981822173182781,
+          0.8994062983072721
+        ],
+        "val_loss": [
+          14.159207989619329,
+          14.179094197199895
+        ],
+        "mock_only": true
+      },
+      "sha256": {
+        "config.yaml": "faa5021cf35e288c135435d62596e1a40d76064d87d9456adfb4720e1870edfc",
+        "metrics.json": "29996e2ec2722a825d35d1c8fb845eb1c2643973ef807835a1d57035b515c207",
+        "model.pt": "61652ade4db9ae3e52096b5c053b5601281b8852d5ded94f23f3255f54ed7c30",
+        "normalization.npz": "f81934605aae9a02ef414fcf086174e1d9b50352a25f545c5b8f86b9a1fd82a8",
+        "provenance.json": "bb6f10e4a0a1245e9cada6a221be6ee0bf6267b75b73eb95514c613a67d28a0b"
+      }
+    },
+    "right": {
+      "metrics": {
+        "arm": "right",
+        "train_loss": [
+          0.9877818773572261,
+          0.9133193739331685
+        ],
+        "val_loss": [
+          67.40773808405949,
+          67.59429344764122
+        ],
+        "mock_only": true
+      },
+      "sha256": {
+        "config.yaml": "faa5021cf35e288c135435d62596e1a40d76064d87d9456adfb4720e1870edfc",
+        "metrics.json": "9d72e3b94d03e97380e430e75a74d9005aa7b4ce9cb3074e2dc3efa9eb49a085",
+        "model.pt": "1ceb6cd892ab6164f45f51a04b61a03a34f30214c8b993e6e047eb160d62539c",
+        "normalization.npz": "4d641db14543bee7830aa1942fd87be79a006cdee6a2eb6f90425dbad9d98a33",
+        "provenance.json": "e057b7815bbff526f83622a5162bbb7499ddfdc2b3e4b7894f130c6c37fb4a1d"
+      }
+    }
+  },
+  "comparison": {
+    "mock_only": true,
+    "force_accuracy": "NOT MEASURED",
+    "protocol": "train-only fit; validation free false-positive quantile; heldout common-mask test",
+    "common_test_rows": 130,
+    "test_rows": 180,
+    "methods": {
+      "raw_effort": {
+        "threshold": 18.721513748168945,
+        "available_rows": 179
+      },
+      "physics_residual": {
+        "threshold": 51.46260240060857,
+        "available_rows": 179
+      },
+      "next_right": {
+        "threshold": 31.97882080078125,
+        "available_rows": 130
+      },
+      "next_left": {
+        "threshold": 10.393462181091309,
+        "available_rows": 130
+      },
+      "next_fusion": {
+        "threshold": 31.97882080078125,
+        "available_rows": 130
+      }
+    }
+  }
+}

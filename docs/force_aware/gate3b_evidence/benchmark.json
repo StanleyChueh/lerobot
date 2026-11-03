@@ -1,0 +1,103 @@
+{
+  "cpu": "x86_64",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "torch": "2.7.0+cu128",
+  "threads": 1,
+  "iterations": 500,
+  "hz": 30,
+  "weights": "random, NOT trained",
+  "scope": "CPU software only; excludes telemetry acquisition, cameras, VLA and OS contention",
+  "history": [
+    {
+      "samples": 1,
+      "sample_span_s": 0.0,
+      "cold_start_s": 0.0,
+      "dual_arm_ms_p50_p95_p99": [
+        0.2897825,
+        0.31709659999999995,
+        0.3873589999999999
+      ],
+      "max_ms": 0.831031,
+      "deadline_misses": 0
+    },
+    {
+      "samples": 10,
+      "sample_span_s": 0.3,
+      "cold_start_s": 0.3,
+      "dual_arm_ms_p50_p95_p99": [
+        0.366956,
+        0.41851419999999984,
+        0.53715947
+      ],
+      "max_ms": 0.682015,
+      "deadline_misses": 0
+    },
+    {
+      "samples": 15,
+      "sample_span_s": 0.4666666666666667,
+      "cold_start_s": 0.4666666666666667,
+      "dual_arm_ms_p50_p95_p99": [
+        0.4035935,
+        0.4531452499999999,
+        0.5803728799999998
+      ],
+      "max_ms": 0.839787,
+      "deadline_misses": 0
+    },
+    {
+      "samples": 30,
+      "sample_span_s": 0.9666666666666667,
+      "cold_start_s": 0.9666666666666667,
+      "dual_arm_ms_p50_p95_p99": [
+        0.543197,
+        0.6081193999999993,
+        0.72015683
+      ],
+      "max_ms": 0.886524,
+      "deadline_misses": 0
+    },
+    {
+      "samples": 50,
+      "sample_span_s": 1.6333333333333333,
+      "cold_start_s": 1.6333333333333333,
+      "dual_arm_ms_p50_p95_p99": [
+        0.7137485,
+        0.8054231999999997,
+        0.9230593399999996
+      ],
+      "max_ms": 0.994624,
+      "deadline_misses": 0
+    }
+  ],
+  "cpu_model": "AMD Ryzen 7 9700X 8-Core Processor",
+  "ema_alpha_0.2": {
+    "low_frequency_delay_s_at_30hz": 0.13333333333333333,
+    "half_step_samples": 4,
+    "ninety_percent_step_samples": 11,
+    "note": "Step samples include the onset sample; threshold/amplitude determines detection delay"
+  },
+  "sampling": {
+    "phase_delay_s_range": [
+      0,
+      0.03333333333333333
+    ],
+    "nyquist_hz": 15,
+    "short_impacts": "May fall entirely between samples; cannot establish 30 Hz contact adequacy"
+  },
+  "ideal_sampling_sweep": {
+    "scope": "Ideal noiseless contact indicator, not NEXT or OpenArm force accuracy",
+    "onset_phases": 1000,
+    "persistent_step_delay_ms_p50_p95_max": [
+      16.666666666666664,
+      31.651666666666664,
+      33.31666666666667
+    ],
+    "pulse_detection_fraction": {
+      "0.005": 0.15,
+      "0.01": 0.3,
+      "0.02": 0.6,
+      "0.033": 0.99,
+      "0.05": 1.0
+    }
+  }
+}

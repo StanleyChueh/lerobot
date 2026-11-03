@@ -1,0 +1,11 @@
+# Standalone scientific stack; never install the hardware/VLA extras for this module.
+# Tested wheel was torch 2.7.0+cu128, with CUDA disabled. CPU wheel 2.7.0 is also suitable.
+torch==2.7.0
+numpy==2.2.6
+pandas==2.2.2
+pyarrow==17.0.0
+h5py==3.16.0
+PyYAML==6.0.3
+pytest==9.1.1
+safetensors==0.7.0
+ruff==0.17.3

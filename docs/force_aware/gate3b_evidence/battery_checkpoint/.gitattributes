@@ -1,0 +1,2 @@
+# Tiny processor statistics are evidence, stored directly so the gate is reproducible offline.
+*.safetensors -filter -diff -merge -text

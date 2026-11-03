@@ -1,0 +1,264 @@
+{
+  "checkpoint": "ethanCSL/openarm_plugbattery_lerobot_real_smolvla_v00",
+  "revision": "ba97a525d16d32710de1b667284e55d254b544a5",
+  "model_weights_sha256_remote_lfs": "5d4de4ccd9088d9fe847f2e60dd4bb20da3a98e4d031a7034aa548be868baff3",
+  "weights_downloaded_or_executed": false,
+  "training_dataset": {
+    "repo_id": "ethanCSL/openarm_plugbattery_lerobot_real_v00",
+    "repo_type": "dataset",
+    "root": null,
+    "episodes": null,
+    "exclude_episodes": null,
+    "image_transforms": {
+      "enable": true,
+      "max_num_transforms": 6,
+      "random_order": true,
+      "tfs": {
+        "brightness": {
+          "weight": 1.0,
+          "type": "ColorJitter",
+          "kwargs": {
+            "brightness": [
+              0.8,
+              1.2
+            ]
+          }
+        },
+        "contrast": {
+          "weight": 1.0,
+          "type": "ColorJitter",
+          "kwargs": {
+            "contrast": [
+              0.8,
+              1.2
+            ]
+          }
+        },
+        "saturation": {
+          "weight": 1.0,
+          "type": "ColorJitter",
+          "kwargs": {
+            "saturation": [
+              0.5,
+              1.5
+            ]
+          }
+        },
+        "hue": {
+          "weight": 1.0,
+          "type": "ColorJitter",
+          "kwargs": {
+            "hue": [
+              -0.05,
+              0.05
+            ]
+          }
+        },
+        "sharpness": {
+          "weight": 1.0,
+          "type": "SharpnessJitter",
+          "kwargs": {
+            "sharpness": [
+              0.5,
+              1.5
+            ]
+          }
+        },
+        "affine": {
+          "weight": 1.0,
+          "type": "RandomAffine",
+          "kwargs": {
+            "degrees": [
+              -5.0,
+              5.0
+            ],
+            "translate": [
+              0.05,
+              0.05
+            ]
+          }
+        }
+      }
+    },
+    "revision": null,
+    "use_imagenet_stats": true,
+    "video_backend": "torchcodec",
+    "return_uint8": false,
+    "depth_output_unit": "mm",
+    "streaming": false,
+    "eval_split": 0.0
+  },
+  "normalizer_comparison": {
+    "observation.state": {
+      "count": {
+        "dataset_shape": [
+          1
+        ],
+        "checkpoint_shape": [
+          1
+        ],
+        "max_absolute_difference": 0.0,
+        "match_float32": true
+      },
+      "mean": {
+        "dataset_shape": [
+          16
+        ],
+        "checkpoint_shape": [
+          16
+        ],
+        "max_absolute_difference": 2.5460541230870604e-08,
+        "match_float32": true
+      },
+      "std": {
+        "dataset_shape": [
+          16
+        ],
+        "checkpoint_shape": [
+          16
+        ],
+        "max_absolute_difference": 1.1876208350081185e-08,
+        "match_float32": true
+      },
+      "min": {
+        "dataset_shape": [
+          16
+        ],
+        "checkpoint_shape": [
+          16
+        ],
+        "max_absolute_difference": 0.0,
+        "match_float32": true
+      },
+      "max": {
+        "dataset_shape": [
+          16
+        ],
+        "checkpoint_shape": [
+          16
+        ],
+        "max_absolute_difference": 0.0,
+        "match_float32": true
+      }
+    },
+    "action": {
+      "count": {
+        "dataset_shape": [
+          1
+        ],
+        "checkpoint_shape": [
+          1
+        ],
+        "max_absolute_difference": 0.0,
+        "match_float32": true
+      },
+      "mean": {
+        "dataset_shape": [
+          16
+        ],
+        "checkpoint_shape": [
+          16
+        ],
+        "max_absolute_difference": 3.370071399722008e-08,
+        "match_float32": true
+      },
+      "std": {
+        "dataset_shape": [
+          16
+        ],
+        "checkpoint_shape": [
+          16
+        ],
+        "max_absolute_difference": 1.4151824490049592e-08,
+        "match_float32": true
+      },
+      "min": {
+        "dataset_shape": [
+          16
+        ],
+        "checkpoint_shape": [
+          16
+        ],
+        "max_absolute_difference": 0.0,
+        "match_float32": true
+      },
+      "max": {
+        "dataset_shape": [
+          16
+        ],
+        "checkpoint_shape": [
+          16
+        ],
+        "max_absolute_difference": 0.0,
+        "match_float32": true
+      }
+    }
+  },
+  "training_summary": {
+    "seed": 1000,
+    "steps": 20000,
+    "batch_size": 32,
+    "output_dir": "outputs/train/smolvla_plugbattery_lerobot_real_v00"
+  },
+  "identity_conclusion": "Train config uses all episodes; normalizer is float32-identical to original 38178-frame dataset",
+  "limits": "Dataset/base revision and training code SHA not pinned in original config; exact historical runtime unverified",
+  "evaluation_log_search": [
+    {
+      "root": "/home/csl/Stanley_ws/lerobot_openarm/outputs",
+      "exists": true,
+      "files_scanned": 232,
+      "hits": [
+        {
+          "path": "/home/csl/Stanley_ws/lerobot_openarm/outputs/eval_logs/20261103_100725_async_rtc_openarm_insertbattery_lerobot_real_gr00t_v02/summary.json",
+          "sha256": "a1247deb5a4a96d8446f24d807b842fda78e5c7bb151cad0cfb6539990587030",
+          "smolvla_mentioned": false,
+          "groot_mentioned": true
+        },
+        {
+          "path": "/home/csl/Stanley_ws/lerobot_openarm/outputs/eval_logs/20261103_114731_async_rtc_openarm_insertbattery_lerobot_real_gr00t_v02/summary.json",
+          "sha256": "3a1cfedec63d9c25af2cf110fdea7572fb3953d917cf5cdf17d7d4e397169e39",
+          "smolvla_mentioned": false,
+          "groot_mentioned": true
+        },
+        {
+          "path": "/home/csl/Stanley_ws/lerobot_openarm/outputs/eval_logs/20261103_135830_async_rtc_openarm_insertbattery_lerobot_real_gr00t_v02/summary.json",
+          "sha256": "fdffdd3595c493b81c297943dcdba8c413f5c6495bd497dddefe295c9cbfc5fd",
+          "smolvla_mentioned": false,
+          "groot_mentioned": true
+        }
+      ]
+    },
+    {
+      "root": "/home/csl/Stanley_ws/lerobot_experiment/lerobot/outputs",
+      "exists": true,
+      "files_scanned": 0,
+      "hits": []
+    },
+    {
+      "root": "/home/csl/Stanley_ws/lerobot_force_training/outputs",
+      "exists": false,
+      "files_scanned": 0,
+      "hits": []
+    },
+    {
+      "root": "/home/csl/.cache/huggingface/lerobot/ethanCSL",
+      "exists": true,
+      "files_scanned": 91,
+      "hits": []
+    }
+  ],
+  "associated_smolvla_evaluation_logs": "NOT LOCATED; do not substitute GR00T runs or unattributed test data",
+  "small_file_sha256": {
+    "README.md": "96f82defd79a4c17aa764472e8a1b25ee849c6d76c0219e71bf6605b50a2a224",
+    "config.json": "cf6924cb8aa0be8cfd8e4386462ab2289aa28f45428fc7efe83d8b27b1febf66",
+    "dataset_alias_api.json": "3a091385077998824731ab0ea6c361404ee67456bb67f91203738da801b0ac74",
+    "model_api.json": "a192c54497c4f401c90f6e335492b4020fa80022832561a49d34fcdc59699644",
+    "model_tree.json": "24927f7f18102fa69d559caa87f09425a08e0813d22bef0f494069c997a17bee",
+    "policy_postprocessor.json": "68470e2ef2c5263e75791636bc3303dd73b0b51fe3bcb40e997e22d1fba84b64",
+    "policy_postprocessor_step_0_unnormalizer_processor.safetensors": "9d9403407cc597f063d77ee9e3597735746a0952a8c3b3b9c679acab71ed7966",
+    "policy_preprocessor.json": "59e30a95c38768b1b4d5c68a5d20d3ceb06a40d194575364c187295584e5d7a1",
+    "policy_preprocessor_step_5_normalizer_processor.safetensors": "80148333beadc18242de34fb715d5a975ce3916e432763e017e0a246318e8898",
+    "public_datasets_query.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "train_config.json": "4a178c1cb12b6dfb89e6b6df11b3390c0a989721117a0240d116ae096097e5c0"
+  }
+}

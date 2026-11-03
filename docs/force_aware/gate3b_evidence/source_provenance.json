@@ -1,0 +1,41 @@
+{
+  "gate2b": {
+    "repo": "StanleyChueh/lerobot",
+    "sha": "6c59507a79a06f3d425159738004c77c997f74ca",
+    "verified_checkout": "/home/csl/Stanley_ws/lerobot_experiment/lerobot",
+    "branch": "research/gate2b-battery-telemetry",
+    "clean": true
+  },
+  "official": {
+    "url": "https://github.com/philiphan0109/factr2_next",
+    "sha": "0df02c5b26e33911078152b6c587d6e8a160d279",
+    "source_sha256": {
+      "src/factr2_next/factr2_next/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/factr2_next/factr2_next/config/inference.yaml": "fb11716b244caaff2451e659db08d935c66d6da7ba125d3d6611d451cf0e95e6",
+      "src/factr2_next/factr2_next/config/record.yaml": "c1b40064bfd330d5db06b0d0d959ed0e09df9d76b30c42a8e9c1a16cc6e616f1",
+      "src/factr2_next/factr2_next/config/train.yaml": "a68092f6ee8a0c63c91d855736c27577b64d5b25db8b5a250188dda66eab5030",
+      "src/factr2_next/factr2_next/config/visualize.yaml": "be3195d9d2a5d895e5c81943f4be2ba6f3612920ae54467b814f871f8e771b6b",
+      "src/factr2_next/factr2_next/data_collection/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "src/factr2_next/factr2_next/data_collection/check_h5.py": "3d28038dfe3b32cfd1a17d3b858abb9518d3d699a3a256fcedd195b99c6e0085",
+      "src/factr2_next/factr2_next/data_collection/h5_writer.py": "5ccf433b6894d9badb477a75ae15a80ff6dc0ac9796177ee58a7511e629b3c18",
+      "src/factr2_next/factr2_next/data_collection/recorder_node.py": "4d55b051c9f80c244efdbec3bb2ecdfcb5f7186d29565bcb9ab3039ae9b9ed48",
+      "src/factr2_next/factr2_next/inference/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "src/factr2_next/factr2_next/inference/checkpoint.py": "e3719db8cd144c568d8ec8c03f21865e47edf1fdfad100028e482901456bd421",
+      "src/factr2_next/factr2_next/inference/history_buffer.py": "a96451ef6dedcf0608bdd742b1804a22f97721714497a310c98a094cec14bb22",
+      "src/factr2_next/factr2_next/inference/inference_node.py": "097da80875d2c7f20c10d9ed88be584ebc82d2d054e4687976c086b724e7f3b8",
+      "src/factr2_next/factr2_next/inference/offline_eval.py": "592532157e77c3dca58d53b4781a1c81a428b3534811f7bb33394654e9057ff5",
+      "src/factr2_next/factr2_next/training/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "src/factr2_next/factr2_next/training/dataset.py": "d9c747a9ed1332857abf4a844364c3e8c2e95d34d5d35d0f686240ad22e0952c",
+      "src/factr2_next/factr2_next/training/models.py": "737717671ffd421dfb6452fbaa76bd49786910fe13cd3e3cee552aeca07ed80a",
+      "src/factr2_next/factr2_next/training/train.py": "8fcd8d249b9ed6a48d92891cc485d8d663c7a312b6f1a75811a70f25809667bb",
+      "src/factr2_next/factr2_next/visualization/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "src/factr2_next/factr2_next/visualization/web_node.py": "40f53364c4cdbc751affc81331b21b897dd529585392b517b5e1de3560b2880d"
+    }
+  },
+  "hardware": {
+    "f558bc25c1e84861c69db4e67999a664cd694218": "48c474db7e2da7f1b202706cec2a75bed70d0d482d958975a0d70a9c7de2d15b",
+    "8e43f494ff0155ab494afef22df666dc19085c61": "48c474db7e2da7f1b202706cec2a75bed70d0d482d958975a0d70a9c7de2d15b"
+  },
+  "observed_workspace_head": "94682a4b439cdd476c3a4d9254fe653897ddeadc",
+  "created_from_gate2b": true
+}

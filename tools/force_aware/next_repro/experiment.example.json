@@ -1,0 +1,25 @@
+{
+  "schema": "openarm-next-experiment/1",
+  "hz": 30.0,
+  "false_positive_rate": 0.01,
+  "comparability": {
+    "group": "",
+    "attested_by": "",
+    "evidence": "",
+    "payload": "",
+    "mount": "",
+    "controller": ""
+  },
+  "recordings": [
+    {"path": "/path/to/physical_train_session", "split": "train", "free_intervals": [
+      {"start_tick": 100, "stop_tick": 1000, "attested_by": "", "evidence": ""}
+    ]},
+    {"path": "/path/to/physical_validation_free_session", "split": "val", "free_intervals": [
+      {"start_tick": 100, "stop_tick": 1000, "attested_by": "", "evidence": ""}
+    ]},
+    {"path": "/path/to/physical_test_free_session", "split": "test", "free_intervals": [
+      {"start_tick": 100, "stop_tick": 1000, "attested_by": "", "evidence": ""}
+    ]},
+    {"path": "/path/to/physical_test_contact_session", "split": "test", "free_intervals": []}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "python": "3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0]",
+  "packages": {
+    "torch": "2.7.0+cu128",
+    "numpy": "2.2.6",
+    "pandas": "2.2.2",
+    "pyarrow": "17.0.0",
+    "h5py": "3.16.0",
+    "PyYAML": "6.0.3",
+    "pytest": "9.1.1",
+    "safetensors": "0.7.0"
+  },
+  "ruff": "ruff 0.17.3"
+}
