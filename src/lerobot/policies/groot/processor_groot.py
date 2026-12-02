@@ -1558,6 +1558,7 @@ class GrootN17PackInputsStep(ProcessorStep):
     raw_stats: dict[str, Any] | None = None
     modality_config: dict[str, Any] | None = None
     _last_raw_state: dict[str, np.ndarray] | None = field(default=None, init=False, repr=False)
+    _last_raw_state_tensor: torch.Tensor | None = field(default=None, init=False, repr=False)
     _warned_image_keys: bool = field(default=False, init=False, repr=False)
 
     def _ordered_image_keys(self, obs: dict[str, Any]) -> list[str]:
@@ -1768,6 +1769,89 @@ class GrootN17PackInputsStep(ProcessorStep):
             return None
         return torch.cat(normalized_groups, dim=-1)
 
+    @staticmethod
+    def _align_vec(vec: Any, target_dim: int, *, default: float, device: torch.device) -> torch.Tensor:
+        t = torch.as_tensor(vec).flatten().to(dtype=torch.float32, device=device)
+        d = int(t.shape[-1]) if t.numel() > 0 else 0
+        if d == target_dim:
+            return t
+        if d < target_dim:
+            pad = torch.full((target_dim - d,), default, dtype=t.dtype, device=t.device)
+            return torch.cat([t, pad], dim=0)
+        return t[:target_dim]
+
+    def _min_max_norm(self, x: torch.Tensor, key: str) -> torch.Tensor:
+        if not self.normalize_min_max or self.stats is None or key not in self.stats:
+            return x
+        stats_k = self.stats[key]
+        last_dim = x.shape[-1]
+        min_v = self._align_vec(
+            stats_k.get("min", torch.zeros(last_dim)), last_dim, default=0.0, device=x.device
+        )
+        max_v = self._align_vec(
+            stats_k.get("max", torch.ones(last_dim)), last_dim, default=1.0, device=x.device
+        )
+        denom = max_v - min_v
+        mask = denom != 0
+        safe_denom = torch.where(mask, denom, torch.ones_like(denom))
+        mapped = 2 * (x - min_v) / safe_denom - 1
+        normalized = torch.where(mask, mapped, torch.zeros_like(mapped))
+        if self.clip_outliers:
+            normalized = normalized.clamp(-1.0, 1.0)
+        return normalized
+
+    def encode_action_chunk(self, action: torch.Tensor, raw_state: torch.Tensor | None) -> torch.Tensor:
+        """Env-space ``(B, T, D)`` actions -> model space, row ``i`` treated as chunk index ``i``.
+
+        ``raw_state`` (unnormalized ``(B, S)``) anchors the native relative groups; pass None for
+        absolute actions or deltas that are already relative.
+        """
+        bsz, horizon, dim = action.shape
+        if raw_state is not None:
+            action = self._convert_relative_action_groups_for_training(action, raw_state)
+        if not self.normalize_min_max:
+            return action
+        normalized_action = self._normalize_action_groups_for_training(action)
+        if normalized_action is not None:
+            return normalized_action
+        if self._uses_relative_action_groups():
+            raise ValueError(
+                "GrootN17PackInputsStep could not apply native grouped normalization to a "
+                "relative-action chunk: the action layout or horizon does not match the "
+                f"checkpoint relative_action stats (action shape {tuple(action.shape)}). The flat "
+                "min/max fallback cannot honor per-chunk-timestep relative stats, so refusing to "
+                "silently wrongly normalize. Recompute the relative action stats so their horizon and "
+                "dimensions match the action chunk."
+            )
+        return self._min_max_norm(action.reshape(bsz * horizon, dim), ACTION).view(bsz, horizon, dim)
+
+    def encode_rtc_prefix(
+        self, prev_actions_absolute: torch.Tensor, relative_step: RelativeActionsProcessorStep | None = None
+    ) -> torch.Tensor:
+        """Re-express an RTC leftover tail (absolute env actions) against the latest observation.
+
+        The tail becomes rows ``0..k`` of the next chunk, so it is anchored to the newest raw state
+        and normalized with the per-horizon stats of those rows, exactly as a training chunk is.
+        ``relative_step`` is the generic RelativeActionsProcessorStep fallback, when the pipeline has one.
+        """
+        action = prev_actions_absolute.detach().float()
+        unbatched = action.dim() == 2
+        if unbatched:
+            action = action.unsqueeze(0)
+        if relative_step is not None:
+            state = relative_step.get_cached_state()
+            if state is None:
+                raise ValueError("RTC prefix re-anchoring needs a cached state; run the preprocessor first.")
+            mask = relative_step._build_mask(action.shape[-1])
+            encoded = self.encode_action_chunk(
+                to_relative_actions(action, state.to(action.device), mask), None
+            )
+        else:
+            if self._last_raw_state_tensor is None:
+                raise ValueError("RTC prefix re-anchoring needs a cached state; run the preprocessor first.")
+            encoded = self.encode_action_chunk(action, self._last_raw_state_tensor.to(action.device))
+        return encoded.squeeze(0) if unbatched else encoded
+
     def _uses_relative_action_groups(self) -> bool:
         """True when the action modality declares at least one relative group.
 
@@ -1791,38 +1875,6 @@ class GrootN17PackInputsStep(ProcessorStep):
         obs = transition.get(TransitionKey.OBSERVATION, {}) or {}
         comp = transition.get(TransitionKey.COMPLEMENTARY_DATA, {}) or {}
         raw_state_for_action: torch.Tensor | None = None
-
-        def _align_vec(vec: Any, target_dim: int, *, default: float) -> torch.Tensor:
-            t = torch.as_tensor(vec)
-            t = t.flatten().to(
-                dtype=torch.float32,
-                device=next(
-                    (v.device for v in obs.values() if isinstance(v, torch.Tensor)), torch.device("cpu")
-                ),
-            )
-            d = int(t.shape[-1]) if t.numel() > 0 else 0
-            if d == target_dim:
-                return t
-            if d < target_dim:
-                pad = torch.full((target_dim - d,), default, dtype=t.dtype, device=t.device)
-                return torch.cat([t, pad], dim=0)
-            return t[:target_dim]
-
-        def _min_max_norm(x: torch.Tensor, key: str) -> torch.Tensor:
-            if not self.normalize_min_max or self.stats is None or key not in self.stats:
-                return x
-            stats_k = self.stats[key]
-            last_dim = x.shape[-1]
-            min_v = _align_vec(stats_k.get("min", torch.zeros(last_dim)), last_dim, default=0.0)
-            max_v = _align_vec(stats_k.get("max", torch.ones(last_dim)), last_dim, default=1.0)
-            denom = max_v - min_v
-            mask = denom != 0
-            safe_denom = torch.where(mask, denom, torch.ones_like(denom))
-            mapped = 2 * (x - min_v) / safe_denom - 1
-            normalized = torch.where(mask, mapped, torch.zeros_like(mapped))
-            if self.clip_outliers:
-                normalized = normalized.clamp(-1.0, 1.0)
-            return normalized
 
         def _cache_raw_state(state: torch.Tensor) -> None:
             if self.modality_config is None or self.raw_stats is None:
@@ -1875,9 +1927,10 @@ class GrootN17PackInputsStep(ProcessorStep):
             if dim > self.max_state_dim:
                 raise ValueError(f"State dimension {dim} exceeds max_state_dim {self.max_state_dim}.")
             _cache_raw_state(state)
+            self._last_raw_state_tensor = state.detach()
             raw_state_for_action = state
             if self.normalize_min_max:
-                state = _min_max_norm(state, OBS_STATE)
+                state = self._min_max_norm(state, OBS_STATE)
             state = state.unsqueeze(1)
             if dim < self.max_state_dim:
                 pad = torch.zeros(bsz, 1, self.max_state_dim - dim, dtype=state.dtype, device=state.device)
@@ -1905,24 +1958,7 @@ class GrootN17PackInputsStep(ProcessorStep):
                 raise ValueError(f"Action horizon {horizon} exceeds action_horizon {self.action_horizon}.")
             if dim > self.max_action_dim:
                 raise ValueError(f"Action dimension {dim} exceeds max_action_dim {self.max_action_dim}.")
-            if raw_state_for_action is not None:
-                action = self._convert_relative_action_groups_for_training(action, raw_state_for_action)
-            if self.normalize_min_max:
-                normalized_action = self._normalize_action_groups_for_training(action)
-                if normalized_action is not None:
-                    action = normalized_action
-                elif self._uses_relative_action_groups():
-                    raise ValueError(
-                        "GrootN17PackInputsStep could not apply native grouped normalization to a "
-                        "relative-action chunk: the action layout or horizon does not match the "
-                        f"checkpoint relative_action stats (action shape {tuple(action.shape)}). The flat "
-                        "min/max fallback cannot honor per-chunk-timestep relative stats, so refusing to "
-                        "silently wrongly normalize. Recompute the relative action stats so their horizon and "
-                        "dimensions match the action chunk."
-                    )
-                else:
-                    flat = _min_max_norm(action.reshape(bsz * horizon, dim), ACTION)
-                    action = flat.view(bsz, horizon, dim)
+            action = self.encode_action_chunk(action, raw_state_for_action)
             valid_dim = min(dim, self.max_action_dim)
             valid_horizon = min(horizon, self.valid_action_horizon, self.action_horizon)
             if dim < self.max_action_dim:

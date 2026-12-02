@@ -30,6 +30,7 @@ from torch.distributions import Beta
 
 from lerobot.utils.import_utils import _transformers_available, require_package
 
+from ..common.flow_matching import sample_training_rtc_prefix_mask
 from .action_head.cross_attention_dit import AlternateVLDiT, DiT, SelfAttentionTransformer
 from .configuration_groot import N1_7_DEFAULT_IMAGE_CROP_SIZE, N1_7_DEFAULT_IMAGE_TARGET_SIZE
 
@@ -144,6 +145,8 @@ GR00T_N1_7_DEFAULTS: dict[str, Any] = {
     "use_mean_std": False,
     "max_num_embodiments": 32,
     "rtc_ramp_rate": 6.0,
+    # Training-time RTC: max clean action-prefix length sampled per example (0 disables).
+    "rtc_training_max_delay": 0,
 }
 
 
@@ -235,9 +238,10 @@ class MultiEmbodimentActionEncoder(nn.Module):
 
     def forward(self, actions: torch.Tensor, timesteps: torch.Tensor, cat_ids: torch.Tensor) -> torch.Tensor:
         batch_size, horizon, _ = actions.shape
-        if timesteps.dim() != 1 or timesteps.shape[0] != batch_size:
-            raise ValueError("Expected `timesteps` to have shape (B,).")
-        timesteps = timesteps.unsqueeze(1).expand(-1, horizon)
+        if timesteps.dim() == 1 and timesteps.shape[0] == batch_size:
+            timesteps = timesteps.unsqueeze(1).expand(-1, horizon)
+        elif timesteps.shape != (batch_size, horizon):
+            raise ValueError("Expected `timesteps` to have shape (B,) or (B, T).")
         action_emb = self.W1(actions, cat_ids)
         time_emb = self.pos_encoding(timesteps).to(dtype=action_emb.dtype)
         x = swish(self.W2(torch.cat([action_emb, time_emb], dim=-1), cat_ids))
@@ -585,17 +589,27 @@ class GR00TN17ActionHead(nn.Module):
         actions = action_input.action
         noise = torch.randn(actions.shape, device=actions.device, dtype=actions.dtype)
         t = self.sample_time(actions.shape[0], device=actions.device, dtype=actions.dtype)
-        t = t[:, None, None]
-        noisy_trajectory = (1 - t) * noise + t * actions
+        t_discretized = (t * self.num_timestep_buckets).long()
+        # Training-time RTC: a clean ground-truth prefix at t=1 (GR00T's clean end), loss on the rest.
+        prefix_mask = sample_training_rtc_prefix_mask(
+            actions.shape[0], actions.shape[1], getattr(self.config, "rtc_training_max_delay", 0), device
+        )
+        token_t = t[:, None].expand(-1, actions.shape[1])
+        if prefix_mask is not None:
+            token_t = torch.where(prefix_mask, torch.ones_like(token_t), token_t)
+        noisy_trajectory = (1 - token_t[..., None]) * noise + token_t[..., None] * actions
         velocity = actions - noise
-        t_discretized = (t[:, 0, 0] * self.num_timestep_buckets).long()
-        action_features = self.action_encoder(noisy_trajectory, t_discretized, embodiment_id)
+        token_t_discretized = (token_t * self.num_timestep_buckets).long()
+        action_features = self.action_encoder(noisy_trajectory, token_t_discretized, embodiment_id)
 
         if self.config.add_pos_embed:
             pos_ids = torch.arange(action_features.shape[1], dtype=torch.long, device=device)
             action_features = action_features + self.position_embedding(pos_ids).unsqueeze(0)
 
         sa_embs = torch.cat((state_features, action_features), dim=1)
+        if prefix_mask is not None:  # per-token DiT time; state tokens take the noisy time
+            state_t = t_discretized[:, None].expand(-1, state_features.shape[1])
+            t_discretized = torch.cat((state_t, token_t_discretized), dim=1)
         if self.config.use_alternate_vl_dit:
             model_output, _ = self.model(
                 hidden_states=sa_embs,
@@ -618,6 +632,8 @@ class GR00TN17ActionHead(nn.Module):
         pred = self.action_decoder(model_output, embodiment_id)
         pred_actions = pred[:, -actions.shape[1] :]
         action_mask = action_input.action_mask
+        if prefix_mask is not None:
+            action_mask = action_mask * (~prefix_mask)[..., None].to(action_mask.dtype)
         action_loss = F.mse_loss(pred_actions, velocity, reduction="none") * action_mask
         loss = action_loss.sum() / (action_mask.sum() + 1e-6)
         return BatchFeature(
@@ -680,11 +696,19 @@ class GR00TN17ActionHead(nn.Module):
                 None, :, None
             ].to(device)
 
+        trained_prefix_steps = int(options.get("rtc_trained_prefix_steps", 0)) if options else 0
+
         for t_step in range(self.num_inference_timesteps):
             t_cont = t_step / float(self.num_inference_timesteps)
             t_discretized = int(t_cont * self.num_timestep_buckets)
             timesteps_tensor = torch.full(size=(batch_size,), fill_value=t_discretized, device=device)
-            action_features = self.action_encoder(actions, timesteps_tensor, embodiment_id)
+            token_timesteps = timesteps_tensor
+            if trained_prefix_steps:
+                token_timesteps = timesteps_tensor[:, None].repeat(1, actions.shape[1])
+                token_timesteps[:, :trained_prefix_steps] = self.num_timestep_buckets
+                state_t = timesteps_tensor[:, None].expand(-1, state_features.shape[1])
+                timesteps_tensor = torch.cat((state_t, token_timesteps), dim=1)
+            action_features = self.action_encoder(actions, token_timesteps, embodiment_id)
             if self.config.add_pos_embed:
                 pos_ids = torch.arange(action_features.shape[1], dtype=torch.long, device=device)
                 action_features = action_features + self.position_embedding(pos_ids).unsqueeze(0)

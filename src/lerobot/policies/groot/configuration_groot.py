@@ -319,6 +319,10 @@ class GrootConfig(PreTrainedConfig):
     # None keeps the checkpoint value (GR00T N1.7 default: 6.0).
     rtc_ramp_rate: float | None = None
 
+    # Training-time RTC (Black et al., arXiv 2512.05964): max clean action-prefix length sampled per
+    # training example. Zero disables it. A checkpoint trained with it runs with --inference.rtc.mode=trained.
+    rtc_training_max_delay: int = 0
+
     # Inference-time knob: Whether to request the flash-attention-2 kernel for the Qwen3-VL backbone.
     # flash-attn is an optional, user-managed optimization; when it is absent (the default),
     # the backbone transparently falls back to SDPA, which is numerically equivalent.
@@ -433,6 +437,11 @@ class GrootConfig(PreTrainedConfig):
 
         super().__post_init__()
 
+        if not 0 <= self.rtc_training_max_delay < self.chunk_size:
+            raise ValueError(
+                "rtc_training_max_delay must satisfy "
+                f"0 <= delay < chunk_size ({self.chunk_size}), got {self.rtc_training_max_delay}"
+            )
         if self.n_action_steps > self.chunk_size:
             raise ValueError(
                 f"n_action_steps ({self.n_action_steps}) cannot exceed chunk_size ({self.chunk_size})"

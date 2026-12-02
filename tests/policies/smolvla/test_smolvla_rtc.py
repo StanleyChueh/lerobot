@@ -321,3 +321,62 @@ def test_smolvla_rtc_validation_rules():
         policy.config.rtc_config.enabled = True
 
     assert not torch.allclose(actions_with_rtc, actions_without_rtc, rtol=1e-3)
+
+
+@pytest.mark.parametrize("max_delay", [-1, 5])
+def test_smolvla_config_rejects_invalid_training_rtc_delay(max_delay):
+    with pytest.raises(ValueError, match="rtc_training_max_delay"):
+        SmolVLAConfig(chunk_size=5, n_action_steps=5, rtc_training_max_delay=max_delay)
+
+
+@skip_if_package_missing("transformers")
+@require_cuda
+def test_smolvla_training_time_rtc_trains_and_hard_inpaints_prefix():
+    from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+
+    set_seed(42)
+    config = SmolVLAConfig(max_action_dim=7, chunk_size=50, rtc_training_max_delay=6)
+    config.rtc_config = RTCConfig(enabled=True, mode="trained", execution_horizon=10)
+    config.input_features = {
+        "observation.state": PolicyFeature(type=FeatureType.STATE, shape=(14,)),
+        "observation.images.base_0_rgb": PolicyFeature(type=FeatureType.VISUAL, shape=(3, 224, 224)),
+    }
+    config.output_features = {"action": PolicyFeature(type=FeatureType.ACTION, shape=(7,))}
+    dataset_stats = {
+        "observation.state": {"mean": torch.zeros(14), "std": torch.ones(14)},
+        "action": {"mean": torch.zeros(7), "std": torch.ones(7)},
+        "observation.images.base_0_rgb": {"mean": torch.zeros(3, 224, 224), "std": torch.ones(3, 224, 224)},
+    }
+    policy = SmolVLAPolicy(config).to(config.device)
+    preprocessor, _ = make_pre_post_processors(
+        policy_cfg=config, pretrained_path=None, dataset_stats=dataset_stats
+    )
+    device = config.device
+    batch = preprocessor(
+        {
+            "observation.state": torch.randn(2, 14, device=device),
+            "observation.images.base_0_rgb": torch.rand(2, 3, 224, 224, device=device),
+            "action": torch.randn(2, config.chunk_size, 7, device=device),
+            "task": ["Pick up the object", "Pick up the object"],
+        }
+    )
+
+    policy.train()
+    loss, _ = policy.forward(batch)
+    assert torch.isfinite(loss)
+
+    prev_chunk = torch.randn(1, 10, 7, device=device)
+    with torch.no_grad():
+        actions = policy.predict_action_chunk(
+            preprocessor(
+                {
+                    "observation.state": torch.randn(1, 14, device=device),
+                    "observation.images.base_0_rgb": torch.rand(1, 3, 224, 224, device=device),
+                    "task": ["Pick up the object"],
+                }
+            ),
+            prev_chunk_left_over=prev_chunk,
+            inference_delay=4,
+        )
+    # The first `inference_delay` actions are the committed prefix, unchanged.
+    torch.testing.assert_close(actions[:, :4], prev_chunk[:, :4])

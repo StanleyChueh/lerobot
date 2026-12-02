@@ -1133,6 +1133,7 @@ def test_groot_n1_7_pack_inputs_trains_native_relative_groups_with_absolute_grip
         TransitionKey.COMPLEMENTARY_DATA: {"task": ["Move"]},
     }
 
+    absolute_chunk = transition[TransitionKey.ACTION][0].clone()
     output = step(transition)
 
     expected_actions = torch.tensor(
@@ -1145,21 +1146,73 @@ def test_groot_n1_7_pack_inputs_trains_native_relative_groups_with_absolute_grip
     )
     torch.testing.assert_close(output[TransitionKey.ACTION], expected_actions)
 
+    # An RTC leftover tail is re-anchored to the newest state and per-horizon rows like a training chunk.
+    torch.testing.assert_close(step.encode_rtc_prefix(absolute_chunk), expected_actions[0])
 
-def test_groot_policy_ignores_rtc_leftovers_for_relative_actions():
+
+def _trained_rtc_policy(max_delay: int) -> GrootPolicy:
+    from lerobot.policies.rtc.configuration_rtc import RTCConfig
+
     policy = object.__new__(GrootPolicy)
-    policy.config = SimpleNamespace(use_relative_actions=True)
-    policy._warned_native_relative_rtc_prefix_disabled = False
-    inputs = {"state": torch.zeros(1, 1, 132)}
+    policy.config = SimpleNamespace(
+        use_relative_actions=True,
+        chunk_size=16,
+        max_action_dim=8,
+        rtc_training_max_delay=max_delay,
+        rtc_config=RTCConfig(mode="trained", execution_horizon=10),
+    )
+    policy._groot_model = SimpleNamespace(
+        config=SimpleNamespace(action_horizon=16, max_action_dim=8, rtc_ramp_rate=6.0)
+    )
+    return policy
 
-    output_inputs, options = policy._prepare_n1_7_rtc_inputs(
-        inputs,
-        inference_delay=1,
-        prev_chunk_left_over=torch.ones(8, 6),
+
+def test_groot_trained_rtc_uses_first_delay_rows_as_hard_prefix():
+    policy = _trained_rtc_policy(max_delay=5)
+    prev = torch.arange(1, 1 + 10 * 6, dtype=torch.float32).view(10, 6)
+
+    inputs, options = policy._prepare_n1_7_rtc_inputs(
+        {"state": torch.zeros(1, 1, 8)}, inference_delay=3, prev_chunk_left_over=prev
     )
 
-    assert output_inputs is inputs
-    assert options is None
+    torch.testing.assert_close(inputs["action"][0, :, :6], prev[:3])
+    assert inputs["action"].shape == (1, 3, 8)
+    assert (
+        options["rtc_trained_prefix_steps"]
+        == options["rtc_frozen_steps"]
+        == options["rtc_overlap_steps"]
+        == 3
+    )
+
+
+def test_groot_trained_rtc_rejects_delay_beyond_training():
+    policy = _trained_rtc_policy(max_delay=2)
+    with pytest.raises(ValueError, match="exceeds"):
+        policy._prepare_n1_7_rtc_inputs(
+            {"state": torch.zeros(1, 1, 8)}, inference_delay=3, prev_chunk_left_over=torch.ones(10, 6)
+        )
+
+
+def test_groot_per_token_timesteps_match_global_timestep():
+    from lerobot.policies.groot.action_head.cross_attention_dit import AdaLayerNorm, TimestepEncoder
+    from lerobot.policies.groot.groot_n1_7 import MultiEmbodimentActionEncoder
+
+    torch.manual_seed(0)
+    t = torch.tensor([3, 700])
+    encoder = TimestepEncoder(embedding_dim=16)
+    temb = encoder(t)
+    temb_tokens = encoder(t[:, None].expand(-1, 5))
+    torch.testing.assert_close(temb_tokens, temb[:, None].expand(-1, 5, -1))
+
+    norm = AdaLayerNorm(16)
+    x = torch.randn(2, 5, 16)
+    torch.testing.assert_close(norm(x, temb_tokens), norm(x, temb))
+
+    action_encoder = MultiEmbodimentActionEncoder(action_dim=4, hidden_size=16, num_embodiments=2)
+    actions, cat_ids = torch.randn(2, 5, 4), torch.zeros(2, dtype=torch.long)
+    torch.testing.assert_close(
+        action_encoder(actions, t[:, None].expand(-1, 5), cat_ids), action_encoder(actions, t, cat_ids)
+    )
 
 
 def test_groot_n1_7_pack_inputs_adds_inference_action_horizon_mask():
@@ -3023,3 +3076,18 @@ def test_gr00t_n1_7_model_forward_with_mocked_backbone():
     inference_inputs = {key: value for key, value in inputs.items() if key != "action"}
     action_output = model.get_action(inference_inputs)
     assert action_output["action_pred"].shape == (2, config.action_horizon, config.max_action_dim)
+
+    # Training-time RTC: per-token DiT timesteps train, and the trained prefix stays fixed when decoding.
+    model.action_head.config.rtc_training_max_delay = 2
+    output = model.forward(inputs)
+    assert torch.isfinite(output["loss"])
+    prefix = torch.randn(2, 2, config.max_action_dim)
+    options = {
+        "action_horizon": 2,
+        "rtc_overlap_steps": 2,
+        "rtc_frozen_steps": 2,
+        "rtc_ramp_rate": 6.0,
+        "rtc_trained_prefix_steps": 2,
+    }
+    action_output = model.get_action({**inference_inputs, "action": prefix}, options=options)
+    torch.testing.assert_close(action_output["action_pred"][:, :2], prefix)

@@ -250,6 +250,13 @@ class RTCInferenceEngine(InferenceEngine):
                         k for k in robot_wrapper.action_features if k.endswith(".pos")
                     ]
             logger.info("Relative actions enabled: RTC prefix will be re-anchored")
+        # GR00T converts and normalizes relative actions inside its pack step (per-horizon stats),
+        # so the prefix is re-anchored there, the same way a training chunk is encoded.
+        self._prefix_encoder = None
+        if getattr(getattr(policy, "config", None), "use_relative_actions", False):
+            self._prefix_encoder = next(
+                (s for s in preprocessor.steps if callable(getattr(s, "encode_rtc_prefix", None))), None
+            )
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -480,7 +487,13 @@ class RTCInferenceEngine(InferenceEngine):
 
                         preprocessed = self._preprocessor(obs_batch)
 
-                        if prev_actions is not None and self._relative_step is not None:
+                        if prev_actions is not None and self._prefix_encoder is not None:
+                            prev_abs = queue.get_processed_left_over()
+                            if prev_abs is not None and prev_abs.numel() > 0:
+                                prev_actions = self._prefix_encoder.encode_rtc_prefix(
+                                    prev_abs, self._relative_step
+                                ).to(policy_device)
+                        elif prev_actions is not None and self._relative_step is not None:
                             # Rebase against the raw cached state so the leftover tail stays in
                             # the training-time coordinate frame.
                             raw_state = self._relative_step.get_cached_state()

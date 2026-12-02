@@ -39,6 +39,7 @@ from lerobot.configs import FeatureType, PolicyFeature
 from lerobot.utils.constants import ACTION, OBS_IMAGES
 from lerobot.utils.import_utils import _transformers_available, require_package
 
+from ..common.flow_matching import prepare_trained_rtc_prefix
 from ..pretrained import PreTrainedPolicy
 from ..utils import get_device_from_parameters
 from .configuration_groot import (
@@ -81,7 +82,6 @@ class GrootPolicy(PreTrainedPolicy):
         # Initialize GR00T model using ported components
         self._groot_model = self._create_groot_model()
         self._action_queue_steps = self._resolve_action_queue_steps()
-        self._warned_native_relative_rtc_prefix_disabled = False
 
         self.reset()
 
@@ -96,6 +96,7 @@ class GrootPolicy(PreTrainedPolicy):
             # Forwarded as a GR00TN17Config override; read back by set_trainable_parameters.
             "tune_top_llm_layers": self.config.tune_top_llm_layers,
             "use_flash_attention": self.config.use_flash_attention,
+            "rtc_training_max_delay": self.config.rtc_training_max_delay,
         }
         # Surface the inference-time knobs onto the model config only when the user set them; None
         # leaves the value baked into the checkpoint untouched.
@@ -353,17 +354,8 @@ class GrootPolicy(PreTrainedPolicy):
     ) -> tuple[dict[str, Tensor], dict[str, object] | None]:
         if prev_chunk_left_over is None:
             return inputs, None
-        if getattr(self.config, "use_relative_actions", False):
-            # Generic RTC only provides normalized leftovers from the previous chunk. For
-            # native relative-action N1.7 checkpoints those rows are tied to the old
-            # observation state and old per-horizon stats row, so using them as the next
-            # prefix can push the policy in the wrong direction. Run without native RTC
-            # overlap guidance until a GROOT-specific RTC path can pass re-anchored
-            # absolute leftovers through.
-            if not getattr(self, "_warned_native_relative_rtc_prefix_disabled", False):
-                logger.info("Disabling native GR00T RTC prefix for relative-action policy")
-                self._warned_native_relative_rtc_prefix_disabled = True
-            return inputs, None
+        # Relative-action policies need the leftover re-anchored to the current observation before it
+        # gets here (GrootN17PackInputsStep.encode_rtc_prefix; lerobot-rollout does this).
         if not isinstance(prev_chunk_left_over, torch.Tensor):
             raise TypeError("prev_chunk_left_over must be a torch.Tensor for GR00T N1.7 RTC.")
         if prev_chunk_left_over.numel() == 0:
@@ -421,6 +413,24 @@ class GrootPolicy(PreTrainedPolicy):
         prev_actions = prev_actions.to(device=state.device, dtype=state.dtype)
 
         rtc_config = getattr(self.config, "rtc_config", None)
+        if getattr(rtc_config, "mode", "guided") == "trained":
+            # Training-time RTC: the first `inference_delay` rows are a hard, clean prefix.
+            template = prev_actions.new_zeros(prev_actions.shape[0], model_action_horizon, max_action_dim)
+            prefix, _ = prepare_trained_rtc_prefix(
+                template, prev_actions, int(inference_delay or 0), self.config.rtc_training_max_delay
+            )
+            if prefix is None:
+                return inputs, None
+            delay = int(inference_delay or 0)
+            inputs = dict(inputs)
+            inputs["action"] = prefix[:, :delay]
+            return inputs, {
+                "action_horizon": delay,
+                "rtc_overlap_steps": delay,
+                "rtc_frozen_steps": delay,
+                "rtc_ramp_rate": float(getattr(self._groot_model.config, "rtc_ramp_rate", 6.0)),
+                "rtc_trained_prefix_steps": delay,
+            }
         execution_horizon = int(getattr(rtc_config, "execution_horizon", action_horizon))
         overlap_steps = max(0, min(action_horizon, execution_horizon))
         if overlap_steps == 0:

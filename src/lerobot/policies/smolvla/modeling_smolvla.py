@@ -63,7 +63,14 @@ from torch import Tensor, nn
 from lerobot.utils.constants import ACTION, OBS_LANGUAGE_ATTENTION_MASK, OBS_LANGUAGE_TOKENS, OBS_STATE
 from lerobot.utils.import_utils import require_package
 
-from ..common.flow_matching import euler_integrate, sample_noise, sample_time_beta
+from ..common.flow_matching import (
+    build_flow_matching_inputs,
+    euler_integrate,
+    prepare_trained_rtc_prefix,
+    sample_noise,
+    sample_time_beta,
+    sample_training_rtc_prefix_mask,
+)
 from ..common.vla_utils import (
     create_sinusoidal_pos_embedding,
     make_att_2d_masks,
@@ -180,7 +187,10 @@ class SmolVLAPolicy(PreTrainedPolicy):
         # Lets create processor if the config provided
         # If RTC is not enabled - we still can track the denoising data
         if self.config.rtc_config is not None:
-            self.rtc_processor = RTCProcessor(self.config.rtc_config)
+            self.rtc_processor = RTCProcessor(
+                self.config.rtc_config,
+                trained_mode_supported=self.config.rtc_training_max_delay > 0,
+            )
 
             # In case of calling init_rtc_processor after the model is created
             # We need to set the rtc_processor to the model
@@ -298,8 +308,16 @@ class SmolVLAPolicy(PreTrainedPolicy):
         lang_masks = batch[f"{OBS_LANGUAGE_ATTENTION_MASK}"]
         actions = self.prepare_action(batch)
         actions_is_pad = batch.get("action_is_pad")
+        prefix_mask = sample_training_rtc_prefix_mask(
+            actions.shape[0], actions.shape[1], self.config.rtc_training_max_delay, actions.device
+        )
         loss_dict = {}
-        losses = self.model.forward(images, img_masks, lang_tokens, lang_masks, state, actions, noise, time)
+        losses = self.model.forward(
+            images, img_masks, lang_tokens, lang_masks, state, actions, noise, time, prefix_mask=prefix_mask
+        )
+        if prefix_mask is not None:
+            # The clean RTC prefix is given, not predicted: drop it from the loss like padding.
+            actions_is_pad = prefix_mask if actions_is_pad is None else actions_is_pad | prefix_mask
         original_action_dim = self.config.action_feature.shape[0]
         losses = losses[:, :, :original_action_dim]
         loss_dict["losses_after_forward"] = losses.clone().mean().item()
@@ -659,7 +677,9 @@ class VLAFlowMatching(nn.Module):
         )
         time_emb = time_emb.type(dtype=dtype)
 
-        time_emb = time_emb[:, None, :].expand_as(action_emb)
+        if time_emb.ndim == 2:  # (B, D) global time; (B, T, D) is already per token
+            time_emb = time_emb[:, None, :]
+        time_emb = time_emb.expand_as(action_emb)
         action_time_emb = torch.cat([action_emb, time_emb], dim=2)
 
         action_time_emb = self.action_time_mlp_in(action_time_emb)
@@ -682,7 +702,16 @@ class VLAFlowMatching(nn.Module):
         return embs, pad_masks, att_masks
 
     def forward(
-        self, images, img_masks, lang_tokens, lang_masks, state, actions, noise=None, time=None
+        self,
+        images,
+        img_masks,
+        lang_tokens,
+        lang_masks,
+        state,
+        actions,
+        noise=None,
+        time=None,
+        prefix_mask: Tensor | None = None,
     ) -> Tensor:
         """Do a full training forward pass and compute the loss (batch_size x num_steps x num_motors)"""
         if noise is None:
@@ -691,13 +720,12 @@ class VLAFlowMatching(nn.Module):
         if time is None:
             time = self.sample_time(actions.shape[0], actions.device)
 
-        time_expanded = time[:, None, None]
-        x_t = time_expanded * noise + (1 - time_expanded) * actions
+        x_t, model_time = build_flow_matching_inputs(actions, noise, time, prefix_mask)
         u_t = noise - actions
         prefix_embs, prefix_pad_masks, prefix_att_masks = self.embed_prefix(
             images, img_masks, lang_tokens, lang_masks, state=state
         )
-        suffix_embs, suffix_pad_masks, suffix_att_masks = self.embed_suffix(x_t, time)
+        suffix_embs, suffix_pad_masks, suffix_att_masks = self.embed_suffix(x_t, model_time)
 
         pad_masks = torch.cat([prefix_pad_masks, suffix_pad_masks], dim=1)
         att_masks = torch.cat([prefix_att_masks, suffix_att_masks], dim=1)
@@ -751,6 +779,16 @@ class VLAFlowMatching(nn.Module):
         )
         num_steps = self.config.num_steps
 
+        trained = self._rtc_enabled() and self.rtc_processor.rtc_config.mode == "trained"
+        trained_prefix = trained_prefix_mask = None
+        if trained:
+            trained_prefix, trained_prefix_mask = prepare_trained_rtc_prefix(
+                noise,
+                kwargs.get("prev_chunk_left_over"),
+                int(kwargs.get("inference_delay") or 0),
+                self.config.rtc_training_max_delay,
+            )
+
         return euler_integrate(
             lambda input_x_t, current_timestep: self.denoise_step(
                 x_t=input_x_t,
@@ -761,10 +799,12 @@ class VLAFlowMatching(nn.Module):
             noise,
             num_steps,
             rtc_processor=self.rtc_processor,
-            rtc_enabled=self._rtc_enabled(),
+            rtc_enabled=self._rtc_enabled() and not trained,
             inference_delay=kwargs.get("inference_delay"),
             prev_chunk_left_over=kwargs.get("prev_chunk_left_over"),
             execution_horizon=kwargs.get("execution_horizon"),
+            hard_prefix=trained_prefix,
+            hard_prefix_mask=trained_prefix_mask,
         )
 
     def denoise_step(
